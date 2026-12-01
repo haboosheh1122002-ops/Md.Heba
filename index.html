@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dr. Hiba - Medical Study Dashboard</title>
+    <style>
+        :root {
+            /* Colorful Theme Palette */
+            --navy-blue: #0A192F;
+            --navy-light: #172A45;
+            --purple-main: #7C3AED;
+            --purple-light: #F3E8FF;
+            --pink-main: #EC4899;
+            --pink-light: #FCE7F3;
+            --pink-accent: #DB2777;
+            --green-light: #86EFAC;
+            --green-bg: #DCFCE7;
+            --yellow-light: #FEF08A;
+            --yellow-dark: #D97706;
+            
+            /* Structural Theme Mapping */
+            --bg-primary: #FAF5FF;
+            --bg-card: #FFFFFF;
+            --bg-sidebar: var(--navy-blue);
+            --text-main: #1E1B4B;
+            --text-muted: #6B21A8;
+            --border-color: #E9D5FF;
+            
+            --shadow-sm: 0 2px 4px rgba(124, 58, 237, 0.08);
+            --shadow-md: 0 4px 12px rgba(124, 58, 237, 0.12);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 18px;
+        }
+
+        .dark {
+            --bg-primary: #0F091A;
+            --bg-card: var(--navy-light);
+            --bg-sidebar: #050C1A;
+            --text-main: #F3E8FF;
+            --text-muted: #C084FC;
+            --border-color: #3B0764;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.25s, border-color 0.25s, color 0.25s;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Styles (Navy Blue Theme) */
+        #sidebar {
+            width: 320px;
+            background-color: var(--bg-sidebar);
+            color: #FFFFFF;
+            border-right: 2px solid var(--purple-main);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 10;
+            transition: transform 0.3s ease, margin-left 0.3s ease;
+        }
+
+        #sidebar.closed {
+            display: none !important;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, var(--navy-blue), var(--purple-main));
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.35rem;
+            color: var(--pink-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-tree {
+            overflow-y: auto;
+            padding: 12px;
+            flex-grow: 1;
+        }
+
+        .subject-item {
+            margin-bottom: 10px;
+        }
+
+        .subject-title {
+            font-weight: 700;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--navy-light);
+            color: var(--pink-light);
+            border-left: 4px solid var(--pink-main);
+        }
+
+        .subject-title:hover {
+            background-color: var(--purple-main);
+            color: white;
+        }
+
+        .subspecialty-list {
+            padding-left: 10px;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .subspecialty-list.open {
+            display: block;
+        }
+
+        .subspecialty-title {
+            font-weight: 600;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: var(--yellow-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .subspecialty-title:hover {
+            color: var(--green-light);
+        }
+
+        .topic-list {
+            padding-left: 10px;
+            display: none;
+        }
+
+        .topic-list.open {
+            display: block;
+        }
+
+        .topic-tree-item {
+            padding: 7px 10px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            margin: 3px 0;
+            color: #E2E8F0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .topic-tree-item:hover, .topic-tree-item.active {
+            background-color: var(--pink-accent);
+            color: white;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #94A3B8;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        /* Main Content Layout */
+        #main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 15px 25px;
+            background-color: var(--bg-card);
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .search-container {
+            position: relative;
+            flex-grow: 1;
+            max-width: 450px;
+        }
+
+        .search-container input {
+            width: 100%;
+            padding: 10px 18px;
+            border-radius: 25px;
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            outline: none;
+            font-weight: 500;
+        }
+
+        .search-container input:focus {
+            border-color: var(--purple-main);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 9px 16px;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: var(--purple-light);
+            color: var(--purple-main);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn:hover {
+            background: var(--purple-main);
+            color: white;
+        }
+
+        .btn-pink {
+            background-color: var(--pink-main);
+            color: white;
+        }
+
+        .btn-pink:hover {
+            background-color: var(--pink-accent);
+        }
+
+        .btn-yellow {
+            background-color: var(--yellow-light);
+            color: var(--navy-blue);
+        }
+
+        .btn-yellow:hover {
+            background-color: var(--yellow-dark);
+            color: white;
+        }
+
+        .content-body {
+            padding: 25px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .breadcrumb a {
+            color: var(--pink-accent);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Cards & Dashboard Grid */
+        .grid-dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            padding: 22px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--purple-main), var(--pink-main), var(--green-light));
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--navy-blue);
+        }
+
+        .dark .card-value {
+            color: var(--green-light);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background-color: var(--purple-light);
+            border-radius: 5px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--pink-main), var(--purple-main));
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* Topic Page Formatting */
+        .topic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .topic-meta {
+            display: flex;
+            gap: 15px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .meta-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        select, input[type="text"], input[type="number"], input[type="date"] {
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--purple-main);
+            outline: none;
+        }
+
+        .star-rating {
+            color: var(--yellow-dark);
+            cursor: pointer;
+            font-size: 1.3rem;
+            letter-spacing: 2px;
+        }
+
+        .section-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .section-grid { grid-template-columns: 1fr; }
+            #sidebar { position: absolute; height: 100%; transform: translateX(-100%); transition: transform 0.3s ease; }
+            #sidebar.open { transform: translateX(0); }
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-primary);
+        }
+
+        .checkbox-item:hover {
+            background-color: var(--purple-light);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            resize: vertical;
+            margin-top: 10px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            border-color: var(--pink-main);
+            outline: none;
+        }
+
+        /* Color Coding Rules */
+        .status-not-started { background-color: #94A3B8 !important; }
+        .status-studying { background-color: var(--purple-main) !important; color: white !important; }
+        .status-review { background-color: var(--yellow-dark) !important; color: white !important; }
+        .status-completed { background-color: #10B981 !important; color: white !important; }
+        .status-weak { background-color: var(--pink-main) !important; color: white !important; }
+
+        /* Directory Table */
+        .qbank-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .qbank-table th {
+            background-color: var(--navy-blue);
+            color: var(--yellow-light);
+            padding: 12px;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .qbank-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .qbank-table input[type="number"] {
+            width: 90px;
+        }
+
+        /* Interactive Calendar Grid Styling */
+        .calendar-container {
+            margin-top: 10px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            padding-bottom: 4px;
+        }
+
+        .calendar-cell {
+            min-height: 75px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .calendar-cell:hover {
+            border-color: var(--purple-main);
+            background-color: var(--purple-light);
+        }
+
+        .calendar-cell.has-topics {
+            border-left: 4px solid var(--pink-main);
+            background-color: var(--pink-light);
+        }
+
+        .calendar-cell-date {
+            font-weight: 800;
+            color: var(--navy-blue);
+        }
+
+        .calendar-topic-tag {
+            font-size: 0.7rem;
+            background: var(--purple-main);
+            color: white;
+            padding: 2px 5px;
+            border-radius: 4px;
+            margin-top: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(10, 25, 47, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: var(--radius-md);
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-md);
+            border: 2px solid var(--purple-main);
+        }
+
+        /* Filter Controls */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: inline-block;
+        }
+
+        .badge-green { background-color: var(--green-bg); color: #065F46; }
+        .badge-pink { background-color: var(--pink-light); color: var(--pink-accent); }
+        .badge-purple { background-color: var(--purple-light); color: var(--purple-main); }
+        .badge-yellow { background-color: var(--yellow-light); color: #92400E; }
+
+        .hidden { display: none !important; }
+
+        @media print {
+            #sidebar, header, .filter-bar, .no-print { display: none !important; }
+            body { background: white; color: black; }
+            .content-body { overflow: visible; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <div id="sidebar">
+        <div class="sidebar-header">
+            <h1>🌸 Dr. Hiba</h1>
+            <button class="btn btn-pink no-print" id="toggle-sidebar-btn" onclick="closeSidebar()" style="font-size: 1rem; padding: 4px 10px;">✕</button>
+        </div>
+        <div class="nav-tree" id="nav-tree">
+            <!-- Dynamic Navigation populated by JS -->
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div id="main-content">
+        <header>
+            <button class="btn btn-pink" onclick="toggleSidebar()">☰ Menu</button>
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="🔍 Search topics (e.g., Heart Failure, Asthma)..." oninput="handleSearch()">
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-yellow" onclick="showDashboard()">📊 Dashboard</button>
+                <button class="btn btn-pink" onclick="toggleDarkMode()">🌙</button>
+            </div>
+        </header>
+
+        <div class="content-body" id="content-body">
+            <!-- Dynamic Content View loaded via JavaScript -->
+        </div>
+    </div>
+
+    <!-- Modal for Calendar Topic Selection -->
+    <div id="calendar-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 id="modal-date-title" style="margin-bottom: 12px; color: var(--pink-accent);">Select Topics</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">Check topics you studied or planned for this day:</p>
+            <div id="modal-topic-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
+                <!-- Populated dynamically -->
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="btn btn-pink" onclick="closeCalendarModal()">Close & Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- COMPLETE SYLLABUS DATA ---
+        const syllabusData = {
+            "Internal Medicine": {
+                "A. Infectious disease": [
+                    "1. Clinical examination of patients with infectious disease",
+                    "2. Presenting problems in infectious diseases",
+                    "3. Fever",
+                    "4. Positive blood culture",
+                    "5. Sepsis",
+                    "6. Acute diarrhoea and vomiting",
+                    "7. Infection in particular settings",
+                    "8. Infection in the injection drug-user",
+                    "9. Infections acquired in the tropics",
+                    "10. Infections in adolescence",
+                    "11. Infections in pregnancy",
+                    "12. Infections in the immunocompromised host",
+                    "13. Viral infections",
+                    "14. HIV",
+                    "15. Clinical examination in HIV",
+                    "16. Epidemiology (HIV)",
+                    "17. Virology and transmission",
+                    "18. Diagnosis and investigations (HIV)",
+                    "19. Monitoring (HIV)",
+                    "20. Clinical staging (HIV)",
+                    "21. Presenting problems in HIV infection",
+                    "22. Prevention of opportunistic infections",
+                    "23. Prevention of HIV",
+                    "24. Systemic viral infections with exanthem",
+                    "25. Systemic viral infections without exanthem",
+                    "26. Viral infections of the skin",
+                    "27. Gastrointestinal viral infections",
+                    "28. Respiratory viral infections",
+                    "29. Viral infections with neurological involvement",
+                    "30. Viral infections with rheumatological involvement",
+                    "31. Prion diseases",
+                    "32. Bacterial infections",
+                    "33. Bacterial infections of the skin, soft tissues and bones",
+                    "34. Systemic bacterial infections",
+                    "35. Gastrointestinal bacterial infections",
+                    "36. Respiratory bacterial infections",
+                    "37. Mycobacterial infections",
+                    "38. Rickettsial and related intracellular bacterial infections",
+                    "39. Chlamydial infections",
+                    "40. Protozoal infections",
+                    "41. Systemic protozoal infections",
+                    "42. Gastrointestinal protozoal infections",
+                    "43. Infections caused by helminths",
+                    "44. Intestinal human nematodes",
+                    "45. Tissue-dwelling human nematodes",
+                    "46. Zoonotic nematodes",
+                    "47. Trematodes (flukes)",
+                    "48. Cestodes (tapeworms)",
+                    "49. Ectoparasites",
+                    "50. Fungal infections",
+                    "51. Superficial mycoses",
+                    "52. Subcutaneous mycoses",
+                    "53. Systemic mycoses"
+                ],
+                "B. Cardiology": [
+                    "1. Clinical examination of the cardiovascular system",
+                    "2. Functional anatomy and physiology (Cardiovascular)",
+                    "3. Anatomy (Cardiovascular)",
+                    "4. Physiology (Cardiovascular)",
+                    "5. Investigation of cardiovascular disease",
+                    "6. Electrocardiogram",
+                    "7. Cardiac biomarkers",
+                    "8. Chest X-ray (Cardiovascular)",
+                    "9. Echocardiography",
+                    "10. Computed tomography (Cardiovascular)",
+                    "11. Magnetic resonance imaging (Cardiovascular)",
+                    "12. Cardiac catheterisation",
+                    "13. Electrophysiology",
+                    "14. Radionuclide imaging",
+                    "15. Presenting problems in cardiovascular disease",
+                    "16. Chest discomfort on exertion",
+                    "17. Severe prolonged chest discomfort",
+                    "18. Breathlessness (Cardiovascular)",
+                    "19. Syncope",
+                    "20. Palpitation",
+                    "21. Cardiac arrest",
+                    "22. Abnormal heart sounds",
+                    "23. Heart failure",
+                    "24. Cardiac arrhythmias",
+                    "25. Principles of management of cardiac arrhythmias",
+                    "26. Anti-arrhythmic drugs",
+                    "27. Non-pharmacological treatments (Arrhythmias)",
+                    "28. Coronary artery disease",
+                    "29. Angina pectoris",
+                    "30. Acute coronary syndrome",
+                    "31. Non-cardiac surgery in patients with heart disease",
+                    "32. Peripheral arterial disease",
+                    "33. Diseases of the aorta",
+                    "34. Aortic aneurysm",
+                    "35. Aortic dissection",
+                    "36. Aortitis",
+                    "37. Marfan syndrome",
+                    "38. Coarctation of the aorta",
+                    "39. Hypertension",
+                    "40. Diseases of the heart valves",
+                    "41. Rheumatic heart disease",
+                    "42. Mitral valve disease",
+                    "43. Aortic valve disease",
+                    "44. Tricuspid valve disease",
+                    "45. Pulmonary valve disease",
+                    "46. Prosthetic valves",
+                    "47. Infective endocarditis",
+                    "48. Congenital heart disease",
+                    "49. Diseases of the myocardium",
+                    "50. Myocarditis",
+                    "51. Cardiomyopathy",
+                    "52. Cardiac tumours",
+                    "53. Diseases of the pericardium"
+                ],
+                "C. Respiratory medicine": [
+                    "1. Clinical examination of the respiratory system",
+                    "2. Functional anatomy and physiology (Respiratory)",
+                    "3. Investigation of respiratory disease",
+                    "4. Imaging (Respiratory)",
+                    "5. Endoscopic examination (Respiratory)",
+                    "6. Microbiological investigations (Respiratory)",
+                    "7. Immunological and serological tests (Respiratory)",
+                    "8. Cytology and histopathology (Respiratory)",
+                    "9. Respiratory function testing",
+                    "10. Presenting problems in respiratory disease",
+                    "11. Cough",
+                    "12. Breathlessness (Respiratory)",
+                    "13. Chest pain",
+                    "14. Finger clubbing",
+                    "15. Haemoptysis",
+                    "16. Incidental pulmonary nodule",
+                    "17. Pleural effusion",
+                    "18. Respiratory failure",
+                    "19. Obstructive pulmonary diseases",
+                    "20. Asthma",
+                    "21. Chronic obstructive pulmonary disease",
+                    "22. Bronchiectasis",
+                    "23. Cystic fibrosis",
+                    "24. Infections of the respiratory system",
+                    "25. Upper respiratory tract infection",
+                    "26. Pneumonia",
+                    "27. Tuberculosis",
+                    "28. Respiratory diseases caused by fungi",
+                    "29. Tumours of the bronchus and lung",
+                    "30. Primary tumours of the lung",
+                    "31. Secondary tumours of the lung",
+                    "32. Tumours of the mediastinum",
+                    "33. Interstitial and infiltrative pulmonary diseases",
+                    "34. Diffuse parenchymal lung disease",
+                    "35. Lung diseases due to systemic inflammatory disease",
+                    "36. Pulmonary eosinophilia and vasculitides",
+                    "37. Lung diseases due to irradiation and drugs",
+                    "38. Rare interstitial lung diseases",
+                    "39. Occupational and environmental lung disease",
+                    "40. Occupational airway disease",
+                    "41. Pneumoconiosis",
+                    "42. Lung diseases due to organic dusts",
+                    "43. Asbestos-related lung and pleural diseases",
+                    "44. Occupational lung cancer",
+                    "45. Pulmonary vascular disease",
+                    "46. Pulmonary embolism",
+                    "47. Pulmonary hypertension",
+                    "48. Diseases of the upper airway",
+                    "49. Diseases of the nasopharynx",
+                    "50. Sleep-disordered breathing",
+                    "51. Laryngeal disorders",
+                    "52. Tracheal disorders",
+                    "53. Pleural disease",
+                    "54. Diseases of the diaphragm and chest wall",
+                    "55. Disorders of the diaphragm",
+                    "56. Deformities of the chest wall"
+                ],
+                "D. Nephrology and urology": [
+                    "1. Clinical examination of the kidney and urinary tract",
+                    "2. Functional anatomy and physiology (Renal)",
+                    "3. Investigation of renal and urinary tract disease",
+                    "4. Glomerular filtration rate",
+                    "5. Urine investigations",
+                    "6. Blood tests (Renal)",
+                    "7. Imaging (Renal)",
+                    "8. Renal biopsy",
+                    "9. Presenting problems in renal and urinary tract disease",
+                    "10. Oliguria/anuria",
+                    "11. Polyuria",
+                    "12. Frequency",
+                    "13. Nocturia",
+                    "14. Urinary incontinence",
+                    "15. Abdominal pain (Renal)",
+                    "16. Dysuria",
+                    "17. Oedema",
+                    "18. Hypertension (Renal)",
+                    "19. Haematuria",
+                    "20. Proteinuria",
+                    "21. Glomerular diseases",
+                    "22. Glomerulonephritis",
+                    "23. Tubulo-interstitial diseases",
+                    "24. Isolated defects of tubular function",
+                    "25. Cystic diseases of the kidney",
+                    "26. Renal vascular diseases",
+                    "27. Renal artery stenosis",
+                    "28. Acute renal infarction",
+                    "29. Diseases of small intrarenal vessels",
+                    "30. Renal involvement in systemic conditions",
+                    "31. Acute kidney injury",
+                    "32. Chronic kidney disease",
+                    "33. Renal replacement therapy",
+                    "34. Conservative treatment (Renal)",
+                    "35. Haemodialysis",
+                    "36. Haemofiltration",
+                    "37. Peritoneal dialysis",
+                    "38. Renal transplantation",
+                    "39. Renal disease in pregnancy",
+                    "40. Renal disease in adolescence",
+                    "41. Drugs and the kidney",
+                    "42. Drug-induced renal disease",
+                    "43. Prescribing in renal disease",
+                    "44. Infections of the urinary tract",
+                    "45. Urolithiasis",
+                    "46. Diseases of the collecting system and ureters",
+                    "47. Congenital abnormalities (Urinary)",
+                    "48. Retroperitoneal fibrosis",
+                    "49. Tumours of the kidney and urinary tract",
+                    "50. Prostate disease",
+                    "51. Testicular tumours",
+                    "52. Erectile dysfunction"
+                ],
+                "E. Endocrinology": [
+                    "1. Clinical examination in endocrine disease",
+                    "2. An overview of endocrinology",
+                    "3. Functional anatomy and physiology (Endocrine)",
+                    "4. Endocrine pathology",
+                    "5. Investigation of endocrine disease",
+                    "6. Presenting problems in endocrine disease",
+                    "7. The thyroid gland",
+                    "8. Functional anatomy, physiology and investigations (Thyroid)",
+                    "9. Presenting problems in thyroid disease",
+                    "10. Autoimmune thyroid disease",
+                    "11. Transient thyroiditis",
+                    "12. Iodine-associated thyroid disease",
+                    "13. Simple and multinodular goitre",
+                    "14. Thyroid neoplasia",
+                    "15. Congenital thyroid disease",
+                    "16. The reproductive system",
+                    "17. Functional anatomy, physiology and investigations (Reproductive)",
+                    "18. Presenting problems in reproductive disease",
+                    "19. Polycystic ovary syndrome",
+                    "20. Turner syndrome",
+                    "21. Klinefelter syndrome",
+                    "22. The parathyroid glands",
+                    "23. Functional anatomy, physiology and investigations (Parathyroid)",
+                    "24. Presenting problems in parathyroid disease",
+                    "25. Primary hyperparathyroidism",
+                    "26. Familial hypocalciuric hypercalcaemia",
+                    "27. Hypoparathyroidism",
+                    "28. The adrenal glands",
+                    "29. Functional anatomy and physiology (Adrenal)",
+                    "30. Presenting problems in adrenal disease",
+                    "31. Primary hyperaldosteronism",
+                    "32. Phaeochromocytoma and paraganglioma",
+                    "33. Congenital adrenal hyperplasia",
+                    "34. The endocrine pancreas and gastrointestinal tract",
+                    "35. Presenting problems in endocrine pancreas disease",
+                    "36. Gastroenteropancreatic neuroendocrine tumours",
+                    "37. The hypothalamus and the pituitary gland",
+                    "38. Functional anatomy, physiology and investigations (Pituitary)",
+                    "39. Presenting problems in hypothalamic and pituitary disease",
+                    "40. Prolactinoma",
+                    "41. Acromegaly",
+                    "42. Craniopharyngioma",
+                    "43. Arginine vasopressin deficiency and resistance (diabetes insipidus)",
+                    "44. Disorders affecting multiple endocrine glands",
+                    "45. Multiple endocrine neoplasia",
+                    "46. Autoimmune polyendocrine syndromes",
+                    "47. Endocrine effects of cancer immunotherapy"
+                ],
+                "F. Diabetes mellitus": [
+                    "1. Clinical examination of people with diabetes",
+                    "2. Functional anatomy and physiology (Diabetes)",
+                    "3. Investigations (Diabetes)",
+                    "4. Establishing the diagnosis of diabetes",
+                    "5. Aetiology and pathogenesis of diabetes",
+                    "6. Presenting problems in diabetes",
+                    "7. Hyperglycaemia",
+                    "8. Diabetic ketoacidosis",
+                    "9. Hyperglycaemic hyperosmolar state",
+                    "10. Hypoglycaemia",
+                    "11. Management of diabetes",
+                    "12. Education, diet and lifestyle",
+                    "13. Glucose-lowering agents",
+                    "14. Insulin therapy",
+                    "15. Transplantation (Diabetes)",
+                    "16. Management of diabetes in special situations",
+                    "17. Complications of diabetes",
+                    "18. Life expectancy/mortality (Diabetes)",
+                    "19. Infections and diabetes",
+                    "20. Diabetic eye disease",
+                    "21. Diabetic kidney disease",
+                    "22. Metabolic dysfunction-associated steatotic liver disease (MASLD)",
+                    "23. Diabetic neuropathy",
+                    "24. Diabetic foot disease",
+                    "25. Skin and rheumatological complications of diabetes"
+                ],
+                "G. Gastroenterology": [
+                    "1. Clinical examination of the gastrointestinal tract",
+                    "2. Functional anatomy and physiology (GI)",
+                    "3. Oesophagus, stomach and duodenum",
+                    "4. Small intestine",
+                    "5. Pancreas",
+                    "6. Colon",
+                    "7. Intestinal microbiota",
+                    "8. Control of gastrointestinal function",
+                    "9. Gut hormones",
+                    "10. Investigation of gastrointestinal disease",
+                    "11. Imaging (GI)",
+                    "12. Tests of infection (GI)",
+                    "13. Tests of function (GI)",
+                    "14. Radioisotope tests",
+                    "15. Gut hormone testing",
+                    "16. Presenting problems in gastrointestinal disease",
+                    "17. Dysphagia",
+                    "18. Dyspepsia",
+                    "19. Heartburn and regurgitation",
+                    "20. Vomiting",
+                    "21. Gastrointestinal bleeding",
+                    "22. Diarrhoea",
+                    "23. Malabsorption",
+                    "24. Weight loss",
+                    "25. Constipation",
+                    "26. Abdominal pain (GI)",
+                    "27. Disorders of the mouth and salivary glands",
+                    "28. Disorders of the oesophagus",
+                    "29. Gastro-oesophageal reflux disease",
+                    "30. Tumours of the oesophagus",
+                    "31. Perforation of the oesophagus",
+                    "32. Oesophageal motility disorders",
+                    "33. Disorders of the stomach and duodenum",
+                    "34. Gastritis",
+                    "35. Peptic ulcer disease",
+                    "36. Tumours of the stomach",
+                    "37. Gastric motility disorders",
+                    "38. Disorders of the small intestine",
+                    "39. Disorders causing malabsorption",
+                    "40. Miscellaneous disorders of the small intestine",
+                    "41. Adverse food reactions",
+                    "42. Infections of the small intestine",
+                    "43. Tumours of the small intestine",
+                    "44. Small intestine motility disorders",
+                    "45. Disorders of the colon and rectum",
+                    "46. Colorectal polyps",
+                    "47. Colorectal cancer",
+                    "48. Diverticulosis",
+                    "49. Colonic motility disorders",
+                    "50. Anorectal disorders",
+                    "51. Inflammatory bowel disease",
+                    "52. Functional bowel disorders",
+                    "53. Functional dyspepsia",
+                    "54. Functional causes of vomiting",
+                    "55. Irritable bowel syndrome",
+                    "56. Ischaemic gut injury",
+                    "57. Diseases of the pancreas",
+                    "58. Acute pancreatitis",
+                    "59. Chronic pancreatitis",
+                    "60. Congenital abnormalities affecting the pancreas",
+                    "61. Tumours of the pancreas",
+                    "62. Diseases of the peritoneal cavity",
+                    "63. Peritonitis",
+                    "64. Tumours (Peritoneal)",
+                    "65. Other disorders (Peritoneal)"
+                ],
+                "H. Hepatology": [
+                    "1. Clinical examination of the abdomen for liver and biliary disease",
+                    "2. Functional anatomy and physiology (Liver)",
+                    "3. Applied anatomy (Liver)",
+                    "4. Hepatic function",
+                    "5. Investigation of liver and hepatobiliary disease",
+                    "6. Liver blood biochemistry",
+                    "7. Haematological tests (Liver)",
+                    "8. Immunological tests (Liver)",
+                    "9. Imaging (Liver)",
+                    "10. Non-invasive markers of hepatic fibrosis",
+                    "11. Histological examination (Liver)",
+                    "12. Presenting problems in liver disease",
+                    "13. Abnormal liver function tests",
+                    "14. Jaundice",
+                    "15. Acute liver failure",
+                    "16. Hepatomegaly",
+                    "17. Ascites",
+                    "18. Hepatic encephalopathy",
+                    "19. Variceal bleeding",
+                    "20. Cirrhosis",
+                    "21. Acute-on-chronic liver failure",
+                    "22. Portal hypertension",
+                    "23. Infections and the liver",
+                    "24. Viral hepatitis",
+                    "25. HIV infection and the liver",
+                    "26. Liver abscess",
+                    "27. Steatotic liver disease",
+                    "28. Alcohol-related liver disease",
+                    "29. Metabolic dysfunction-associated steatotic liver disease",
+                    "30. Metabolic and alcohol-associated steatotic liver disease (Met-ALD)",
+                    "31. Autoimmune liver and biliary disease",
+                    "32. Autoimmune hepatitis",
+                    "33. Primary biliary cholangitis",
+                    "34. Primary sclerosing cholangitis",
+                    "35. IgG4-associated cholangitis",
+                    "36. Liver tumours and other focal liver lesions",
+                    "37. Primary malignant tumours (Liver)",
+                    "38. Secondary malignant tumours (Liver)",
+                    "39. Benign tumours (Liver)",
+                    "40. Drugs and the liver",
+                    "41. Drug-induced liver injury",
+                    "42. Inherited liver diseases",
+                    "43. Haemochromatosis",
+                    "44. Wilson disease",
+                    "45. Alpha-1-antitrypsin deficiency",
+                    "46. Gilbert syndrome",
+                    "47. Vascular liver disease",
+                    "48. Hepatic arterial disease",
+                    "49. Portal venous disease",
+                    "50. Hepatic venous disease",
+                    "51. Pregnancy and the liver",
+                    "52. Intercurrent and pre-existing liver disease",
+                    "53. Pregnancy-associated liver disease",
+                    "54. Liver transplantation",
+                    "55. Indications and contraindications (Liver transplant)",
+                    "56. Complications (Liver transplant)",
+                    "57. Prognosis (Liver transplant)",
+                    "58. Cholestatic and biliary disease",
+                    "59. Chemical cholestasis",
+                    "60. Progressive familial intrahepatic cholestasis",
+                    "61. Benign recurrent intrahepatic cholestasis",
+                    "62. Intrahepatic biliary disease",
+                    "63. Extrahepatic biliary disease",
+                    "64. Secondary biliary cirrhosis",
+                    "65. Gallstones",
+                    "66. Cholecystitis",
+                    "67. Choledocholithiasis",
+                    "68. Tumours of the gallbladder and bile duct",
+                    "69. Miscellaneous biliary disorders"
+                ],
+                "I. Haematology and transfusion medicine": [
+                    "1. Clinical examination in blood disease",
+                    "2. Functional anatomy and physiology (Blood)",
+                    "3. Haematopoiesis",
+                    "4. Blood cells and their functions",
+                    "5. Haemostasis",
+                    "6. Investigation of diseases of the blood",
+                    "7. The full blood count",
+                    "8. Blood film examination",
+                    "9. Bone marrow examination",
+                    "10. Investigation of coagulation",
+                    "11. Presenting problems in blood disease",
+                    "12. Anaemia",
+                    "13. High haemoglobin",
+                    "14. Leucopenia (low white cell count)",
+                    "15. Leucocytosis (high white cell count)",
+                    "16. Lymphadenopathy",
+                    "17. Splenomegaly",
+                    "18. Bleeding",
+                    "19. Thrombocytopenia (low platelet count)",
+                    "20. Thrombocytosis (high platelet count)",
+                    "21. Pancytopenia",
+                    "22. Infection (Blood disease)",
+                    "23. Principles of management of haematological disease",
+                    "24. Blood components and transfusion",
+                    "25. Anti-cancer drugs",
+                    "26. Haematopoietic stem cell transplantation",
+                    "27. Gene therapy",
+                    "28. Anticoagulant and antithrombotic therapy",
+                    "29. Anaemias",
+                    "30. Iron deficiency anaemia",
+                    "31. Anaemia of chronic disease",
+                    "32. Megaloblastic anaemia",
+                    "33. Haemolytic anaemia",
+                    "34. Haemoglobinopathies",
+                    "35. Sickle-cell disorder",
+                    "36. Other abnormal haemoglobins",
+                    "37. Thalassaemias",
+                    "38. Haematological malignancies",
+                    "39. Leukaemias",
+                    "40. Lymphomas",
+                    "41. Paraproteinaemias",
+                    "42. Aplastic anaemia",
+                    "43. Myeloproliferative neoplasms",
+                    "44. Bleeding disorders",
+                    "45. Disorders of primary haemostasis",
+                    "46. Coagulation disorders",
+                    "47. Thrombotic disorders",
+                    "48. Venous thromboembolic disease (venous thromboembolism)",
+                    "49. Inherited and acquired thrombophilia and prothrombotic states"
+                ],
+                "J. Rheumatology and bone disease": [
+                    "1. Clinical examination of the musculoskeletal system",
+                    "2. Functional anatomy and physiology (Musculoskeletal)",
+                    "3. Bone",
+                    "4. Joints",
+                    "5. Skeletal muscle",
+                    "6. Investigation of musculoskeletal disease",
+                    "7. Joint aspiration",
+                    "8. Imaging (Musculoskeletal)",
+                    "9. Blood tests (Musculoskeletal)",
+                    "10. Tissue biopsy (Musculoskeletal)",
+                    "11. Electromyography",
+                    "12. Presenting problems in musculoskeletal disease",
+                    "13. Monoarthritis",
+                    "14. Polyarthritis",
+                    "15. Fracture",
+                    "16. Generalised musculoskeletal pain",
+                    "17. Muscle weakness",
+                    "18. Regional musculoskeletal pain",
+                    "19. Principles of management (Musculoskeletal)",
+                    "20. Education and lifestyle interventions",
+                    "21. Non-pharmacological interventions",
+                    "22. Pharmacological treatment (Musculoskeletal)",
+                    "23. Osteoarthritis",
+                    "24. Crystal-induced arthritis/disease",
+                    "25. Fibromyalgia",
+                    "26. Bone and joint infections",
+                    "27. Rheumatoid arthritis",
+                    "28. Juvenile idiopathic arthritis",
+                    "29. Spondyloarthritides",
+                    "30. Axial spondyloarthritis",
+                    "31. Reactive arthritis",
+                    "32. Psoriatic arthritis",
+                    "33. Enteropathic (spondylo)arthritis",
+                    "34. Autoimmune connective tissue diseases",
+                    "35. Vasculitis",
+                    "36. Diseases of bone",
+                    "37. Osteoporosis",
+                    "38. Osteomalacia, rickets and vitamin D deficiency",
+                    "39. Paget disease of bone",
+                    "40. Other bone diseases",
+                    "41. Bone and joint tumours",
+                    "42. Rheumatological involvement in other diseases",
+                    "43. Miscellaneous conditions (Rheumatology)"
+                ],
+                "K. Neurology and stroke medicine": [
+                    "1. Clinical examination of the nervous system",
+                    "2. Functional anatomy and physiology (Nervous system)",
+                    "3. Cells of the nervous system",
+                    "4. Generation and transmission of the nervous impulse",
+                    "5. Functional anatomy of the nervous system",
+                    "6. Localising lesions in the central nervous system",
+                    "7. Investigation of neurological disease",
+                    "8. Neuroimaging",
+                    "9. Neurophysiological testing",
+                    "10. Presenting problems in neurological disease",
+                    "11. Headache and facial pain",
+                    "12. Dizziness, blackouts and 'funny turns'",
+                    "13. Status epilepticus",
+                    "14. Coma",
+                    "15. Delirium",
+                    "16. Amnesia",
+                    "17. Weakness",
+                    "18. Sensory disturbance",
+                    "19. Abnormal movements",
+                    "20. Abnormal perception",
+                    "21. Altered balance and vertigo",
+                    "22. Abnormal gait",
+                    "23. Abnormal speech and language",
+                    "24. Disturbance of smell",
+                    "25. Visual disturbance and ocular abnormalities",
+                    "26. Bulbar symptoms - dysphagia and dysarthria",
+                    "27. Bladder, bowel and sexual disturbance",
+                    "28. Personality change",
+                    "29. Sleep disturbance",
+                    "30. Psychiatric disorders",
+                    "31. Headache syndromes",
+                    "32. Functional neurological disorder",
+                    "33. Stroke",
+                    "34. Pathophysiology (Stroke)",
+                    "35. Clinical features (Stroke)",
+                    "36. Examination (Stroke)",
+                    "37. Investigations (Stroke)",
+                    "38. Management (Stroke)",
+                    "39. Subarachnoid haemorrhage",
+                    "40. Clinical features (SAH)",
+                    "41. Investigations (SAH)",
+                    "42. Management (SAH)",
+                    "43. Cerebral venous disease",
+                    "44. Clinical features (Cerebral venous)",
+                    "45. Investigations and management (Cerebral venous)",
+                    "46. Epilepsy",
+                    "47. Vestibular disorders",
+                    "48. Disorders of sleep",
+                    "49. Excessive daytime sleepiness (hypersomnolence)",
+                    "50. Parasomnias",
+                    "51. Neuro-inflammatory diseases",
+                    "52. Paraneoplastic neurological disorders",
+                    "53. Neurodegenerative diseases",
+                    "54. Movement disorders",
+                    "55. Ataxias",
+                    "56. Tremor disorders",
+                    "57. Dystonia",
+                    "58. Hemifacial spasm",
+                    "59. Motor neuron disease",
+                    "60. Spinal muscular atrophy",
+                    "61. Infections of the nervous system",
+                    "62. Meningitis",
+                    "63. Parenchymal viral infections",
+                    "64. Parenchymal bacterial infections",
+                    "65. Parenchymal parasitic infections",
+                    "66. Diseases caused by bacterial toxins",
+                    "67. Intracranial mass lesions and raised intracranial pressure",
+                    "68. Raised intracranial pressure",
+                    "69. Brain tumours",
+                    "70. Paraneoplastic neurological disease",
+                    "71. Hydrocephalus",
+                    "72. Idiopathic intracranial hypertension",
+                    "73. Head injury",
+                    "74. Disorders of cerebellar function",
+                    "75. Disorders of the spine and spinal cord",
+                    "76. Cervical spondylosis",
+                    "77. Lumbar spondylosis",
+                    "78. Spinal cord compression",
+                    "79. Intrinsic diseases of the spinal cord",
+                    "80. Diseases of peripheral nerves",
+                    "81. Entrapment neuropathy",
+                    "82. Multifocal neuropathy",
+                    "83. Polyneuropathy",
+                    "84. Guillain-Barré syndrome",
+                    "85. Chronic polyneuropathy",
+                    "86. Brachial plexopathy",
+                    "87. Lumbosacral plexopathy",
+                    "88. Spinal root lesions",
+                    "89. Diseases of the neuromuscular junction",
+                    "90. Myasthenia gravis",
+                    "91. Lambert-Eaton myasthenic syndrome",
+                    "92. Diseases of muscle",
+                    "93. Muscular dystrophies",
+                    "94. Inherited metabolic myopathies",
+                    "95. Acquired myopathies"
+                ]
+            }
+        };
+
+        // --- STATE MANAGEMENT ---
+        let appState = {
+            topics: {},
+            calendarSchedule: {}, // format: { "YYYY-MM-DD": ["Topic 1", "Topic 2"] }
+            currentCalendarDate: new Date().toISOString().slice(0, 7), // YYYY-MM
+            darkMode: false,
+            currentTopicId: null,
+            activeModalDate: null
+        };
+
+        const STATUS_OPTIONS = [
+            { value: 'not-started', label: 'Not Started', colorClass: 'status-not-started' },
+            { value: 'studying', label: 'Studying', colorClass: 'status-studying' },
+            { value: 'review', label: 'Needs Review', colorClass: 'status-review' },
+            { value: 'completed', label: 'Completed', colorClass: 'status-completed' },
+            { value: 'weak', label: 'Weak Topic', colorClass: 'status-weak' }
+        ];
+
+        // --- INITIALIZATION ---
+        function initApp() {
+            const saved = localStorage.getItem('dr_hiba_data_v1');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                appState = { ...appState, ...parsed };
+            }
+
+            // Ensure all syllabus topics exist in state
+            for (const [subject, subspecialties] of Object.entries(syllabusData)) {
+                for (const [subspecialty, topics] of Object.entries(subspecialties)) {
+                    topics.forEach(topic => {
+                        const id = generateId(subject, subspecialty, topic);
+                        if (!appState.topics[id]) {
+                            appState.topics[id] = {
+                                id,
+                                subject,
+                                subspecialty,
+                                name: topic,
+                                status: 'not-started',
+                                priority: 'Medium',
+                                difficulty: 3,
+                                lastReviewed: '',
+                                checklist: {
+                                    readTextbook: false,
+                                    watchLecture: false,
+                                    reviewFlashcards: false,
+                                    firstReview: false,
+                                    secondReview: false
+                                },
+                                notes: '',
+                                weakPoints: ''
+                            };
+                        }
+                    });
+                }
+            }
+
+            if (appState.darkMode) document.body.classList.add('dark');
+            renderSidebar();
+            showDashboard();
+        }
+
+        function saveState() {
+            localStorage.setItem('dr_hiba_data_v1', JSON.stringify(appState));
+        }
+
+        function generateId(subj, sub, topic) {
+            return `${subj}_${sub}_${topic}`.replace(/[^a-zA-Z0-9]/g, '_');
+        }
+
+        // --- SIDEBAR CONTROLS & NAVIGATION ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            if (window.innerWidth <= 900) {
+                sidebar.classList.toggle('open');
+                sidebar.classList.remove('closed');
+            } else {
+                sidebar.classList.toggle('closed');
+            }
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.add('closed');
+            sidebar.classList.remove('open');
+        }
+
+        function renderSidebar(filterText = '') {
+            const navTree = document.getElementById('nav-tree');
+            navTree.innerHTML = '';
+
+            for (const [subject, subspecialties] of Object.entries(syllabusData)) {
+                const subjDiv = document.createElement('div');
+                subjDiv.className = 'subject-item';
+
+                const subjTitle = document.createElement('div');
+                subjTitle.className = 'subject-title';
+                subjTitle.innerHTML = `<span>📚 ${subject}</span> <span>▾</span>`;
+
+                const subList = document.createElement('div');
+                subList.className = 'subspecialty-list open';
+
+                subjTitle.onclick = () => subList.classList.toggle('open');
+                subjDiv.appendChild(subjTitle);
+
+                let hasMatchingSub = false;
+
+                for (const [subspecialty, topics] of Object.entries(subspecialties)) {
+                    const filteredTopics = topics.filter(t => t.toLowerCase().includes(filterText.toLowerCase()));
+                    if (filterText && filteredTopics.length === 0) continue;
+
+                    hasMatchingSub = true;
+                    const subDiv = document.createElement('div');
+
+                    const subTitle = document.createElement('div');
+                    subTitle.className = 'subspecialty-title';
+                    subTitle.innerHTML = `<span>▸ ${subspecialty}</span> <span>(${filteredTopics.length})</span>`;
+
+                    const topicList = document.createElement('div');
+                    topicList.className = filterText ? 'topic-list open' : 'topic-list';
+
+                    subTitle.onclick = () => topicList.classList.toggle('open');
+
+                    filteredTopics.forEach(topic => {
+                        const id = generateId(subject, subspecialty, topic);
+                        const topicData = appState.topics[id];
+                        const statusObj = STATUS_OPTIONS.find(s => s.value === topicData.status);
+
+                        const tItem = document.createElement('div');
+                        tItem.className = `topic-tree-item ${appState.currentTopicId === id ? 'active' : ''}`;
+                        tItem.innerHTML = `<span class="status-dot ${statusObj.colorClass}"></span> <span>${topic}</span>`;
+                        tItem.onclick = () => {
+                            loadTopicPage(id);
+                            if (window.innerWidth <= 900) closeSidebar();
+                        };
+                        topicList.appendChild(tItem);
+                    });
+
+                    subDiv.appendChild(subTitle);
+                    subDiv.appendChild(topicList);
+                    subList.appendChild(subDiv);
+                }
+
+                if (!filterText || hasMatchingSub) {
+                    subjDiv.appendChild(subList);
+                    navTree.appendChild(subjDiv);
+                }
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('search-input').value;
+            renderSidebar(query);
+        }
+
+        function toggleDarkMode() {
+            appState.darkMode = !appState.darkMode;
+            document.body.classList.toggle('dark');
+            saveState();
+        }
+
+        // --- DASHBOARD VIEW ---
+        function showDashboard() {
+            appState.currentTopicId = null;
+            renderSidebar();
+
+            const allTopics = Object.values(appState.topics);
+            const totalCount = allTopics.length;
+            const completedCount = allTopics.filter(t => t.status === 'completed').length;
+            const studyingCount = allTopics.filter(t => t.status === 'studying').length;
+            const reviewCount = allTopics.filter(t => t.status === 'review').length;
+            const weakCount = allTopics.filter(t => t.status === 'weak').length;
+            const completionPct = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
+
+            const contentBody = document.getElementById('content-body');
+            contentBody.innerHTML = `
+                <div class="breadcrumb">🌸 Dr. Hiba / <strong>Main Study Dashboard</strong></div>
+                
+                <div class="grid-dashboard">
+                    <div class="card">
+                        <div class="card-title">Overall Syllabus Mastery</div>
+                        <div class="card-value">${completionPct}%</div>
+                        <div class="progress-bar-container"><div class="progress-bar" style="width: ${completionPct}%"></div></div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; font-weight: 600;">${completedCount} of ${totalCount} Topics Completed</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Active Study & Review</div>
+                        <div class="card-value" style="color: var(--purple-main);">${studyingCount + reviewCount}</div>
+                        <p style="font-size: 0.85rem; margin-top: 8px; font-weight: 600;">
+                            <span class="badge badge-purple">${studyingCount} Studying</span> 
+                            <span class="badge badge-yellow">${reviewCount} Review</span>
+                        </p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Weak Topics Flagged</div>
+                        <div class="card-value" style="color: var(--pink-main);">${weakCount}</div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; font-weight: 600;">Requires focused revision</p>
+                    </div>
+                </div>
+
+                <!-- Interactive Study Calendar -->
+                <div class="card" style="margin-bottom: 25px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h3 style="color: var(--navy-blue); font-size: 1.1rem;">📅 Interactive Study Calendar</h3>
+                        <input type="month" id="calendar-month-picker" value="${appState.currentCalendarDate}" onchange="changeCalendarMonth(this.value)">
+                    </div>
+                    <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">Click any date to select and track topics studied on that day:</p>
+                    <div id="calendar-wrapper" class="calendar-container">
+                        <!-- Calendar Grid Populated Dynamically -->
+                    </div>
+                </div>
+
+                <!-- Filterable Topic List -->
+                <div class="card">
+                    <h3 style="margin-bottom: 15px; color: var(--navy-blue);">📋 Syllabus Topic Directory & Filters</h3>
+                    <div class="filter-bar">
+                        <select id="filter-status" onchange="renderFilteredTopics()">
+                            <option value="all">All Statuses</option>
+                            <option value="not-started">Not Started</option>
+                            <option value="studying">Studying</option>
+                            <option value="review">Needs Review</option>
+                            <option value="completed">Completed</option>
+                            <option value="weak">Weak Topic</option>
+                        </select>
+
+                        <select id="filter-priority" onchange="renderFilteredTopics()">
+                            <option value="all">All Priorities</option>
+                            <option value="High">High Priority</option>
+                            <option value="Medium">Medium Priority</option>
+                            <option value="Low">Low Priority</option>
+                        </select>
+
+                        <select id="filter-chapter" onchange="renderFilteredTopics()">
+                            <option value="all">All Chapters</option>
+                            ${Object.keys(syllabusData["Internal Medicine"]).map(chap => `<option value="${chap}">${chap}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div id="filtered-topics-list"></div>
+                </div>
+            `;
+
+            renderCalendar();
+            renderFilteredTopics();
+        }
+
+        // --- INTERACTIVE CALENDAR FUNCTIONS ---
+        function changeCalendarMonth(val) {
+            if (!val) return;
+            appState.currentCalendarDate = val;
+            saveState();
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const wrapper = document.getElementById('calendar-wrapper');
+            if (!wrapper) return;
+
+            const [yearStr, monthStr] = appState.currentCalendarDate.split('-');
+            const year = parseInt(yearStr);
+            const month = parseInt(monthStr) - 1; // 0-indexed
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            let html = '<div class="calendar-grid">';
+            dayNames.forEach(d => {
+                html += `<div class="calendar-day-header">${d}</div>`;
+            });
+
+            // Empty cells before 1st of month
+            for (let i = 0; i < firstDay; i++) {
+                html += `<div></div>`;
+            }
+
+            // Days of month
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = `${yearStr}-${monthStr}-${String(day).padStart(2, '0')}`;
+                const scheduledTopics = appState.calendarSchedule[dateKey] || [];
+                const hasTopics = scheduledTopics.length > 0;
+
+                html += `
+                    <div class="calendar-cell ${hasTopics ? 'has-topics' : ''}" onclick="openCalendarModal('${dateKey}')">
+                        <div class="calendar-cell-date">${day}</div>
+                        <div>
+                            ${scheduledTopics.slice(0, 2).map(t => `<div class="calendar-topic-tag" title="${t}">${t}</div>`).join('')}
+                            ${scheduledTopics.length > 2 ? `<div style="font-size:0.65rem; color:var(--pink-accent); font-weight:700;">+${scheduledTopics.length - 2} more</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            wrapper.innerHTML = html;
+        }
+
+        function openCalendarModal(dateKey) {
+            appState.activeModalDate = dateKey;
+            document.getElementById('modal-date-title').innerText = `📅 Study Schedule: ${dateKey}`;
+            const listDiv = document.getElementById('modal-topic-list');
+            const selectedTopics = appState.calendarSchedule[dateKey] || [];
+
+            let html = '';
+            for (const [subspecialty, topics] of Object.entries(syllabusData["Internal Medicine"])) {
+                html += `<div style="font-weight:700; color:var(--purple-main); margin-top:8px; font-size:0.85rem;">${subspecialty}</div>`;
+                topics.forEach(t => {
+                    const isChecked = selectedTopics.includes(t) ? 'checked' : '';
+                    html += `
+                        <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; cursor:pointer; padding:4px;">
+                            <input type="checkbox" ${isChecked} onchange="toggleTopicOnDate('${dateKey}', '${t.replace(/'/g, "\\'")}', this.checked)">
+                            <span>${t}</span>
+                        </label>
+                    `;
+                });
+            }
+
+            listDiv.innerHTML = html;
+            document.getElementById('calendar-modal').classList.remove('hidden');
+        }
+
+        function toggleTopicOnDate(dateKey, topicName, isChecked) {
+            if (!appState.calendarSchedule[dateKey]) {
+                appState.calendarSchedule[dateKey] = [];
+            }
+            if (isChecked) {
+                if (!appState.calendarSchedule[dateKey].includes(topicName)) {
+                    appState.calendarSchedule[dateKey].push(topicName);
+                }
+            } else {
+                appState.calendarSchedule[dateKey] = appState.calendarSchedule[dateKey].filter(t => t !== topicName);
+            }
+            saveState();
+            renderCalendar();
+        }
+
+        function closeCalendarModal() {
+            document.getElementById('calendar-modal').classList.add('hidden');
+        }
+
+        // --- TOPIC FILTERING ---
+        function renderFilteredTopics() {
+            const statusFilter = document.getElementById('filter-status').value;
+            const priorityFilter = document.getElementById('filter-priority').value;
+            const chapterFilter = document.getElementById('filter-chapter').value;
+            const listDiv = document.getElementById('filtered-topics-list');
+
+            const filtered = Object.values(appState.topics).filter(t => {
+                const matchStatus = statusFilter === 'all' || t.status === statusFilter;
+                const matchPriority = priorityFilter === 'all' || t.priority === priorityFilter;
+                const matchChapter = chapterFilter === 'all' || t.subspecialty === chapterFilter;
+                return matchStatus && matchPriority && matchChapter;
+            });
+
+            if (filtered.length === 0) {
+                listDiv.innerHTML = `<p style="color: var(--text-muted); padding: 15px;">No topics match the selected filters.</p>`;
+                return;
+            }
+
+            listDiv.innerHTML = `
+                <table class="qbank-table">
+                    <thead>
+                        <tr>
+                            <th>Topic</th>
+                            <th>Chapter</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${filtered.map(t => {
+                            const statusObj = STATUS_OPTIONS.find(s => s.value === t.status);
+                            return `
+                                <tr>
+                                    <td><strong>${t.name}</strong></td>
+                                    <td>${t.subspecialty}</td>
+                                    <td><span class="badge ${statusObj.colorClass}">${statusObj.label}</span></td>
+                                    <td>${t.priority}</td>
+                                    <td><button class="btn" onclick="loadTopicPage('${t.id}')">Open Notes</button></td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // --- TOPIC STUDY PAGE ---
+        function loadTopicPage(id) {
+            appState.currentTopicId = id;
+            renderSidebar();
+            const t = appState.topics[id];
+
+            const contentBody = document.getElementById('content-body');
+            contentBody.innerHTML = `
+                <div class="breadcrumb">
+                    <a onclick="showDashboard()">🌸 Dashboard</a> / <span>${t.subject}</span> / <span>${t.subspecialty}</span> / <strong>${t.name}</strong>
+                </div>
+
+                <div class="topic-header">
+                    <div>
+                        <h2 style="font-size: 1.75rem; color: var(--navy-blue);">${t.name}</h2>
+                        <div class="topic-meta">
+                            <div class="meta-group">
+                                <label>Status:</label>
+                                <select onchange="updateTopicField('${id}', 'status', this.value)">
+                                    ${STATUS_OPTIONS.map(s => `<option value="${s.value}" ${t.status === s.value ? 'selected' : ''}>${s.label}</option>`).join('')}
+                                </select>
+                            </div>
+
+                            <div class="meta-group">
+                                <label>Priority:</label>
+                                <select onchange="updateTopicField('${id}', 'priority', this.value)">
+                                    <option value="High" ${t.priority === 'High' ? 'selected' : ''}>🔥 High</option>
+                                    <option value="Medium" ${t.priority === 'Medium' ? 'selected' : ''}>⚡ Medium</option>
+                                    <option value="Low" ${t.priority === 'Low' ? 'selected' : ''}>🌱 Low</option>
+                                </select>
+                            </div>
+
+                            <div class="meta-group">
+                                <label>Difficulty:</label>
+                                <span class="star-rating">
+                                    ${[1,2,3,4,5].map(num => `<span onclick="updateTopicField('${id}', 'difficulty', ${num})">${num <= t.difficulty ? '★' : '☆'}</span>`).join('')}
+                                </span>
+                            </div>
+
+                            <div class="meta-group">
+                                <label>Last Reviewed:</label>
+                                <input type="date" value="${t.lastReviewed}" onchange="updateTopicField('${id}', 'lastReviewed', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-yellow no-print" onclick="window.print()">🖨️ Print Topic</button>
+                </div>
+
+                <div class="section-grid">
+                    <!-- Checklist & Weak Points -->
+                    <div style="display: flex; flex-direction: column; gap: 20px;">
+                        <div class="card">
+                            <h3 style="color: var(--purple-main);">✅ Study & Revision Checklist</h3>
+                            <div class="checkbox-group">
+                                <label class="checkbox-item"><input type="checkbox" ${t.checklist.readTextbook ? 'checked' : ''} onchange="updateChecklist('${id}', 'readTextbook', this.checked)"> Read Davidson's / Textbook Chapter</label>
+                                <label class="checkbox-item"><input type="checkbox" ${t.checklist.watchLecture ? 'checked' : ''} onchange="updateChecklist('${id}', 'watchLecture', this.checked)"> Watch Lecture / Video Review</label>
+                                <label class="checkbox-item"><input type="checkbox" ${t.checklist.reviewFlashcards ? 'checked' : ''} onchange="updateChecklist('${id}', 'reviewFlashcards', this.checked)"> Review Anki / Flashcards</label>
+                                <label class="checkbox-item"><input type="checkbox" ${t.checklist.firstReview ? 'checked' : ''} onchange="updateChecklist('${id}', 'firstReview', this.checked)"> First Spaced Review</label>
+                                <label class="checkbox-item"><input type="checkbox" ${t.checklist.secondReview ? 'checked' : ''} onchange="updateChecklist('${id}', 'secondReview', this.checked)"> Second Spaced Review</label>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3 style="color: var(--pink-accent);">🎯 Weak Points & High-Yield Traps</h3>
+                            <div style="margin-top: 10px;">
+                                <label style="font-size: 0.85rem; font-weight: 700; color: var(--pink-main);">Weak Points & Commonly Tested Traps:</label>
+                                <textarea style="min-height: 120px;" placeholder="List high-yield associations, diagnostic traps, or things you missed..." oninput="updateTopicField('${id}', 'weakPoints', this.value)">${t.weakPoints}</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Study Notes -->
+                    <div class="card" style="display: flex; flex-direction: column;">
+                        <h3 style="color: var(--navy-blue);">📝 High-Yield Clinical Notes</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Auto-saved locally as you type (Etiology, Clinical Features, Investigations, Management).</p>
+                        <textarea style="flex-grow: 1; min-height: 360px;" placeholder="Write your structured clinical notes here..." oninput="updateTopicField('${id}', 'notes', this.value)">${t.notes}</textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateTopicField(id, field, value) {
+            appState.topics[id][field] = value;
+            saveState();
+            if (field === 'status' || field === 'difficulty') {
+                renderSidebar();
+                if (field === 'difficulty') loadTopicPage(id);
+            }
+        }
+
+        function updateChecklist(id, key, checked) {
+            appState.topics[id].checklist[key] = checked;
+            saveState();
+        }
+
+        // Start App
+        initApp();
+    </script>
+</body>
+</html>
